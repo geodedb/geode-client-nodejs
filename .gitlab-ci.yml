@@ -5,18 +5,6 @@
 # SECURITY: All component versions are pinned to prevent supply chain attacks.
 # Update versions explicitly after security review.
 
-workflow:
-  # An open MR owns push validation; keep schedules, API, trigger,
-  # parent pipelines, tags and manual runs admitted as before.
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
-      when: never
-    - when: always
-  # SRE-172: a newer commit on the same ref cancels the superseded pipeline's
-  # interruptible (validation) jobs. Release/deploy jobs stay non-interruptible.
-  auto_cancel:
-    on_job_failure: all
-    on_new_commit: interruptible
 
 default:
   tags:
@@ -38,41 +26,47 @@ stages:
 # =============================================================================
 
 include:
+  - component: gitlab.devnw.com/platform/ci-catalog/mr-policy@v1.64.2
+    inputs:
+      image: registry.devnw.com/platform/ci-catalog/signing@sha256:405efbbaeddf74d176b399ac470d574eb92e548b2d5481f0897c50c559df798c
+  - project: platform/ci-catalog
+    file: /workflow.yml
+    ref: v1.64.2
   # Node.js components - pinned versions
-  - component: gitlab.com/devnw/ci-catalog/node-install@aad997d40e358eeef7ec943f761498341c37c724
+  - component: gitlab.devnw.com/platform/ci-catalog/node-install@v1.58.0
     inputs:
       stage: install
       node_version: '24'
 
-  - component: gitlab.com/devnw/ci-catalog/node-lint@aad997d40e358eeef7ec943f761498341c37c724
+  - component: gitlab.devnw.com/platform/ci-catalog/node-lint@v1.58.0
     inputs:
       stage: lint
       node_version: '24'
       lint_script: 'lint'
       allow_failure: false
 
-  - component: gitlab.com/devnw/ci-catalog/node-format@aad997d40e358eeef7ec943f761498341c37c724
+  - component: gitlab.devnw.com/platform/ci-catalog/node-format@v1.58.0
     inputs:
       stage: lint
       node_version: '24'
       format_script: 'format:check'
       allow_failure: false
 
-  - component: gitlab.com/devnw/ci-catalog/node-typecheck@aad997d40e358eeef7ec943f761498341c37c724
+  - component: gitlab.devnw.com/platform/ci-catalog/node-typecheck@v1.58.0
     inputs:
       stage: lint
       node_version: '24'
       typecheck_script: 'typecheck'
       allow_failure: false
 
-  - component: gitlab.com/devnw/ci-catalog/node-build@aad997d40e358eeef7ec943f761498341c37c724
+  - component: gitlab.devnw.com/platform/ci-catalog/node-build@v1.58.0
     inputs:
       stage: build
       node_version: '24'
       build_script: 'build'
       output_dir: 'dist'
 
-  - component: gitlab.com/devnw/ci-catalog/node-test@aad997d40e358eeef7ec943f761498341c37c724
+  - component: gitlab.devnw.com/platform/ci-catalog/node-test@v1.58.0
     inputs:
       stage: test
       node_version: '24'
@@ -81,18 +75,18 @@ include:
       coverage_path: 'coverage/cobertura-coverage.xml'
 
   # Security scanning - pinned versions
-  - component: gitlab.com/devnw/ci-catalog/security-gitleaks@aad997d40e358eeef7ec943f761498341c37c724
+  - component: gitlab.devnw.com/platform/ci-catalog/security-gitleaks@v1.58.0
 
   # SBOM generation and scanning - pinned versions
-  - component: gitlab.com/devnw/ci-catalog/sbom-generate@aad997d40e358eeef7ec943f761498341c37c724
+  - component: gitlab.devnw.com/platform/ci-catalog/sbom-generate@v1.58.0
 
-  - component: gitlab.com/devnw/ci-catalog/sbom-scan@aad997d40e358eeef7ec943f761498341c37c724
+  - component: gitlab.devnw.com/platform/ci-catalog/sbom-scan@v1.58.0
     inputs:
       allow_failure: false
 
   # Publishing with OIDC trusted publishing (only on tags)
   # Requires trusted publisher configured on npmjs.com
-  - component: gitlab.com/devnw/ci-catalog/node-publish@aad997d40e358eeef7ec943f761498341c37c724
+  - component: gitlab.devnw.com/platform/ci-catalog/node-publish@v1.58.0
     inputs:
       stage: publish
       # node 24: the component upgrades to npm@12 for OIDC publishing, which
@@ -104,7 +98,7 @@ include:
       provenance: false  # Requires GitLab-hosted runners; self-hosted runners not supported
 
   # Release creation
-  - component: gitlab.com/devnw/ci-catalog/release-semantic@aad997d40e358eeef7ec943f761498341c37c724
+  - component: gitlab.devnw.com/platform/ci-catalog/release-semantic@v1.58.0
     inputs:
       release_auth: job_token
       stage: release
